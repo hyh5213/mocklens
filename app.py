@@ -18,7 +18,65 @@ from pipeline import InterviewEngine
 from trace import Tracer
 from guard import mask_pii, scan_injection, validate_resume
 
-st.set_page_config(page_title="模拟面试 · AI 面试练习", page_icon="🪞", layout="wide")
+st.set_page_config(page_title="模拟面试", layout="wide")
+
+st.markdown(
+    """
+<style>
+#MainMenu, footer, header {visibility: hidden;}
+.block-container {max-width: 1060px; padding-top: 4.2rem; padding-bottom: 4rem;}
+html, body, [class*="css"] {
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+h1, h2, h3 {font-weight: 620; letter-spacing: -0.015em; color: #0B1220;}
+p, li, .stMarkdown {color: #475569;}
+hr {border-color: #EDF0F3;}
+
+textarea {
+  border-radius: 10px !important;
+  border: 1px solid #E4E9EF !important;
+  background: #FBFCFD !important;
+  font-size: 14px !important;
+  line-height: 1.75 !important;
+  padding: 14px !important;
+}
+textarea:focus {
+  border-color: #B6C2CF !important;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, .12) !important;
+}
+
+.stButton > button {
+  border-radius: 8px;
+  border: 1px solid #0F172A;
+  background: #0F172A;
+  color: #FFFFFF;
+  font-weight: 500;
+  letter-spacing: .02em;
+  padding: .5rem 1.5rem;
+  transition: background .15s ease, border-color .15s ease;
+}
+.stButton > button:hover {background: #1E293B; border-color: #1E293B; color: #FFFFFF;}
+.stButton > button:focus:not(:active) {border-color: #0F172A; color: #FFFFFF;}
+
+section[data-testid="stSidebar"] {background: #FAFBFC; border-right: 1px solid #EDF0F3;}
+section[data-testid="stSidebar"] h3 {
+  font-size: 11px; letter-spacing: .14em; color: #8A97A6; font-weight: 600;
+}
+section[data-testid="stSidebar"] .stButton > button {
+  background: transparent; color: #93A1B0; border: 1px solid transparent;
+  padding: .35rem 0; font-size: 13px; font-weight: 400;
+  display: flex; justify-content: flex-start;
+}
+section[data-testid="stSidebar"] .stButton > button:hover {
+  background: transparent; border-color: transparent; color: #0F172A;
+}
+
+div[data-testid="stExpander"] details {border: 1px solid #EDF0F3; border-radius: 10px;}
+div[data-testid="stAlert"] {border-radius: 10px;}
+</style>
+""",
+    unsafe_allow_html=True,
+)
 
 VERDICT_LABELS = {"pass": "通过", "borderline": "待定", "fail": "不通过"}
 
@@ -56,28 +114,28 @@ def reset_all():
 def render_sidebar():
     session = _session()
     with st.sidebar:
-        st.subheader("⚙️ 运行状态")
+        st.subheader("运行状态")
         client = _client()
         if client is None:
             st.error("未检测到有效 API Key")
             st.caption("复制 .env.example 为 .env，填入真实 Key 后重启：")
             st.code("cp .env.example .env\n# 编辑 OPENAI_API_KEY", language="bash")
             st.stop()
-        st.success(f"模型：{get_model()}")
+        st.caption(f"当前模型 {get_model()}")
 
         st.divider()
-        st.subheader("📊 考察点覆盖")
+        st.subheader("考察点覆盖")
         if session.coverage.topics:
             rate = session.coverage.coverage_rate()
             st.progress(rate, text=f"已覆盖 {len(session.coverage.covered())}/{len(session.coverage.topics)} 个考点")
             for topic in session.coverage.topics:
-                icon = "⬜" if topic.asked_count == 0 else ("⚠️" if topic.weak else "✅")
+                icon = "○" if topic.asked_count == 0 else ("!" if topic.weak else "✓")
                 st.caption(f"{icon} {topic.name} · {TOPIC_CATEGORIES.get(topic.category, topic.category)}")
         else:
             st.caption("尚未开始")
 
         st.divider()
-        st.subheader("🧾 调用统计")
+        st.subheader("调用统计")
         stats = st.session_state.get("tracer").stats() if st.session_state.get("tracer") else {}
         if stats.get("calls"):
             st.caption(
@@ -88,7 +146,7 @@ def render_sidebar():
             st.caption("暂无调用")
 
         st.divider()
-        if st.button("🔄 重新开始", use_container_width=True):
+        if st.button("重新开始", use_container_width=True):
             reset_all()
             st.rerun()
         st.caption(f"流程上限：{config.MAX_ROUNDS} 轮主问题 + 每考点最多 {config.MAX_FOLLOWUPS_PER_TOPIC} 次追问")
@@ -96,26 +154,30 @@ def render_sidebar():
 
 # ------------------------------------------------------------------ 首页
 def render_setup():
-    left, right = st.columns([3, 2])
-    with left:
-        st.title("🪞 模拟面试")
+    _, mid, _ = st.columns([1, 6, 1])
+    with mid:
+        st.markdown("## 模拟面试")
         st.markdown(
-            "**考察点覆盖驱动的模拟面试**：先把简历拆成结构化考察点，再由系统按覆盖状态决定问什么、"
-            "什么时候追问、什么时候收尾。"
+            '<p style="color:#6B7A8D;font-size:14.5px;line-height:1.9;margin:-0.6rem 0 1.6rem;">'
+            "把简历拆成考察点，逐轮提问；回答含糊时自动追问，四轮后给出复盘。</p>",
+            unsafe_allow_html=True,
         )
         resume = st.text_area(
             "简历内容",
-            height=300,
+            height=280,
             placeholder="粘贴简历：教育背景、项目经历（做了什么、用了什么、结果如何）、技能栈……",
         )
-        if st.button("开始面试", type="primary", use_container_width=True):
+        _, btn = st.columns([5, 2])
+        with btn:
+            started = st.button("开始面试", type="primary", use_container_width=True)
+        if started:
             ok, message = validate_resume(resume)
             if not ok:
                 st.error(message)
                 return
             engine = _engine()
             if engine is None:
-                st.error("请先在 .env 中配置 OPENAI_API_KEY。")
+                st.error("请先配置 OPENAI_API_KEY。")
                 return
             with st.spinner("解析简历 → 拆解考察点 → 生成首个问题……"):
                 try:
@@ -124,16 +186,17 @@ def render_setup():
                     st.error(f"启动失败：{describe_api_error(exc)}")
                     return
             st.rerun()
-    with right:
-        st.info(
-            "**与「聊天模型套角色」的区别**\n\n"
-            "1. 简历先被解析成结构化画像与考察点清单，状态由代码维护；\n"
-            "2. 出题受覆盖表约束，避免重复与偏题，覆盖率可量化；\n"
-            "3. 追问由分数策略触发，不靠模型自觉；\n"
-            "4. 评审官独立打分，总分与维度分不自洽会被强制复核；\n"
-            "5. 每轮问答压缩成一句记忆，控制上下文成本。"
-        )
-        st.warning("演示提示：请勿粘贴真实姓名、手机号、身份证号等敏感信息。")
+
+        st.markdown('<div style="height:0.6rem"></div>', unsafe_allow_html=True)
+        with st.expander("系统如何决定下一个问题"):
+            st.markdown(
+                "1. 简历先被解析成结构化画像与考察点清单，状态由代码维护；\n"
+                "2. 出题受覆盖表约束，避免重复与偏题，覆盖率可量化；\n"
+                "3. 追问由分数策略触发，不靠模型自觉；\n"
+                "4. 评审官独立打分，总分与维度分不自洽会被强制复核；\n"
+                "5. 每轮问答压缩成一句记忆，控制上下文成本。"
+            )
+        st.caption("演示提示：请勿粘贴真实姓名、手机号、身份证号等敏感信息。")
 
 
 # ------------------------------------------------------------------ 面试中
@@ -157,7 +220,7 @@ def render_transcript(session: Session):
             st.caption(f"考点：{turn.topic_name}｜第 {turn.round_no} 轮" + ("｜追问" if turn.is_followup else ""))
         with st.chat_message("user"):
             st.markdown(turn.answer)
-        st.caption(f"🧭 系统决策：{turn.decision}")
+        st.caption(f"系统决策：{turn.decision}")
 
 
 def render_review_card(review: dict):
@@ -166,7 +229,7 @@ def render_review_card(review: dict):
         st.metric("本题得分", f"{review['score']}")
         st.caption(f"结论：{VERDICT_LABELS.get(review['verdict'], review['verdict'] or '未评级')}")
         if review.get("calibrated"):
-            st.caption("⚠️ 总分经一致性校正")
+            st.caption("总分经一致性校正")
     with col2:
         if review.get("dimensions"):
             st.caption(" · ".join(
@@ -182,7 +245,7 @@ def render_review_card(review: dict):
 
 def render_interview():
     session = _session()
-    st.title("🎤 模拟面试进行中")
+    st.markdown("## 模拟面试进行中")
     render_topic_panel(session)
     st.divider()
     render_transcript(session)
@@ -260,7 +323,7 @@ def build_markdown(session: Session) -> str:
 
 def render_review_page():
     session = _session()
-    st.title("📋 面试复盘")
+    st.markdown("## 面试复盘")
     if not session.turns:
         st.info("暂无作答记录。")
         return
@@ -276,13 +339,13 @@ def render_review_page():
     st.write(summary.get("comment", "（未生成）"))
     left, right = st.columns(2)
     with left:
-        for title, key in (("✅ 优势", "strengths"), ("⚠️ 待提升", "weaknesses")):
+        for title, key in (("优势", "strengths"), ("待提升", "weaknesses")):
             if summary.get(key):
                 st.markdown(f"**{title}**")
                 for item in summary[key]:
                     st.markdown(f"- {item}")
     with right:
-        for title, key in (("🛠 改进建议", "suggestions"), ("🎯 下一步动作", "next_steps")):
+        for title, key in (("改进建议", "suggestions"), ("下一步动作", "next_steps")):
             if summary.get(key):
                 st.markdown(f"**{title}**")
                 for item in summary[key]:
@@ -324,13 +387,13 @@ def render_review_page():
         st.warning(f"检测到 {session.injection_hits} 处疑似提示注入，已按普通文本处理并记录。")
 
     st.download_button(
-        "💾 下载复盘（Markdown）",
+        "下载复盘（Markdown）",
         data=build_markdown(session),
-        file_name=f"MockLens复盘_{session.session_id}.md",
+        file_name=f"面试复盘_{session.session_id}.md",
         mime="text/markdown",
     )
     st.download_button(
-        "🧾 下载会话状态（JSON）",
+        "下载会话状态（JSON）",
         data=json.dumps(session.to_dict(), ensure_ascii=False, indent=2),
         file_name=f"session_{session.session_id}.json",
         mime="application/json",
