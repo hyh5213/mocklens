@@ -18,7 +18,7 @@ from pipeline import InterviewEngine
 from trace import Tracer
 from guard import mask_pii, scan_injection, validate_resume
 
-st.set_page_config(page_title="面镜 MockLens · 模拟面试", page_icon="🪞", layout="wide")
+st.set_page_config(page_title="模拟面试 · AI 面试练习", page_icon="🪞", layout="wide")
 
 VERDICT_LABELS = {"pass": "通过", "borderline": "待定", "fail": "不通过"}
 
@@ -98,7 +98,7 @@ def render_sidebar():
 def render_setup():
     left, right = st.columns([3, 2])
     with left:
-        st.title("🪞 面镜 MockLens")
+        st.title("🪞 模拟面试")
         st.markdown(
             "**考察点覆盖驱动的模拟面试**：先把简历拆成结构化考察点，再由系统按覆盖状态决定问什么、"
             "什么时候追问、什么时候收尾。"
@@ -217,7 +217,7 @@ def render_interview():
 def build_markdown(session: Session) -> str:
     summary = session.summary or {}
     lines = [
-        "# 面镜 MockLens · 面试复盘",
+        "# 模拟面试 · 面试复盘",
         "",
         f"- 时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}",
         f"- 会话：{session.session_id}",
