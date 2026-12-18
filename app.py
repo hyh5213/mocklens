@@ -136,10 +136,10 @@ def render_sidebar():
         st.subheader("运行状态")
         client = _client()
         if client is None:
-            st.error("未检测到有效 API Key")
-            st.caption("复制 .env.example 为 .env，填入真实 Key 后重启：")
-            st.code("cp .env.example .env\n# 编辑 OPENAI_API_KEY", language="bash")
-            st.stop()
+            st.error("模型未就绪：未检测到有效 API Key")
+            st.caption("在服务端配置 OPENAI_API_KEY 后点击下方「重新检测」。")
+            st.session_state.no_key = True
+            return
         st.caption(f"当前模型 {get_model()}")
 
         st.divider()
@@ -319,12 +319,33 @@ def render_review_card(review: dict):
             st.markdown(f"**建议**：{review['suggestion']}")
 
 
+def render_last_feedback(session: Session):
+    """答完一题立刻给出分数与点评，不用等到最后复盘。"""
+    if not session.turns:
+        return
+    turn = session.turns[-1]
+    review = (st.session_state.get("last_result") or {}).get("review") or {}
+    if review.get("score") != turn.score:
+        review = {
+            "score": turn.score,
+            "verdict": "pass" if turn.score >= 75 else ("borderline" if turn.score >= 60 else "fail"),
+            "dimensions": turn.dimensions,
+            "comment": turn.comment,
+            "weakness": turn.weakness,
+            "suggestion": turn.suggestion,
+            "calibrated": False,
+        }
+    st.markdown("#### 上一题反馈")
+    render_review_card(review)
+
+
 def render_interview():
     session = _session()
     st.markdown("## 模拟面试进行中")
     render_topic_panel(session)
     st.divider()
     render_transcript(session)
+    render_last_feedback(session)
 
     with st.chat_message("assistant"):
         st.markdown(session.current_question)
@@ -336,6 +357,28 @@ def render_interview():
             placeholder="建议用 STAR 结构：背景 → 任务 → 我的行动 → 量化结果；技术题请说出取舍理由。",
         )
         submitted = st.form_submit_button("提交回答", type="primary", use_container_width=True)
+
+    end_col, tip_col = st.columns([1, 3])
+    with end_col:
+        end_now = st.button("结束面试，看复盘", use_container_width=True)
+    with tip_col:
+        st.caption(
+            f"答满 {config.MAX_ROUNDS} 轮会自动进入复盘；也可以随时提前结束。"
+        )
+    if end_now:
+        engine = _engine()
+        if engine is None:
+            st.error("模型未就绪，请稍后重试。")
+        elif not session.turns:
+            st.error("还没有作答记录，先回答至少一题再结束。")
+        else:
+            try:
+                with st.spinner("正在生成复盘……"):
+                    engine.finish(session)
+            except Exception as exc:
+                st.error(f"复盘生成失败：{describe_api_error(exc)}")
+            else:
+                st.rerun()
 
     pending = st.session_state.get("pending_answer")
     if not submitted and pending:
@@ -554,6 +597,18 @@ def render_review_page():
 
 def main():
     render_sidebar()
+    if st.session_state.get("no_key"):
+        _, mid, _ = st.columns([1, 6, 1])
+        with mid:
+            st.markdown("## 模拟面试")
+            st.error("应用暂不可用：服务端未配置模型密钥。")
+            st.markdown("配置完成后点击下方按钮重新检测，已填写的简历不会丢失。")
+            if st.button("重新检测", type="primary"):
+                st.session_state.pop("client", None)
+                st.session_state.pop("no_key", None)
+                st.rerun()
+        return
+
     session = _session()
     if session.stage == "setup":
         render_setup()
