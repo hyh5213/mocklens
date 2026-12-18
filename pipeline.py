@@ -5,7 +5,7 @@
 这样同一份简历 + 同一组分数，走出的流程是可复现的，也便于在报告里画流程图。
 """
 
-from memory import Session, Topic
+from memory import Session, Topic, grade_for
 import config
 from agents import (
     ask_question,
@@ -176,7 +176,7 @@ class InterviewEngine:
         strong = [t for t in session.coverage.topics if t.asked_count > 0 and t.best_score >= 75]
         uncovered = [t.name for t in session.coverage.untouched()]
         average = session.average()
-        verdict = "推荐" if average >= 80 else ("待定" if average >= 60 else "不推荐")
+        verdict = grade_for(average)
         next_steps = ["把本次低分考点各准备一个可量化的案例"]
         if uncovered:
             next_steps.append(f"下一场优先覆盖未考察的考点：{'、'.join(uncovered)}")

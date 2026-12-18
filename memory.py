@@ -19,6 +19,16 @@ TOPIC_CATEGORIES = {
     "growth": "成长与反思",
 }
 
+GRADE_BANDS = ((80, "优秀"), (70, "良好"), (60, "待提升"), (0, "需加强"))
+
+
+def grade_for(score: float) -> str:
+    """按平均分映射四级评级，避免出现「待定」这类没有信息量的结论。"""
+    for floor, label in GRADE_BANDS:
+        if score >= floor:
+            return label
+    return "需加强"
+
 
 @dataclass
 class Topic:

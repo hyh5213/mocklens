@@ -15,7 +15,7 @@ from guard import (
     sanitize,
 )
 from llm import chat, chat_json
-from memory import CoverageTable, Profile, Topic, TOPIC_CATEGORIES
+from memory import CoverageTable, Profile, Topic, TOPIC_CATEGORIES, grade_for
 
 DIMENSION_LABELS = {
     "technical": "技术准确性",
@@ -351,10 +351,11 @@ def compress_turn(client, topic: Topic, question: str, answer: str, score: int, 
 SUMMARY_SYSTEM = (
     "你是面试复盘官。基于整场问答与考察点覆盖情况，输出结构化复盘。\n"
     "只输出一个 JSON 对象：\n"
-    '{"overall_score": 78, "verdict": "推荐|待定|不推荐", '
+    '{"overall_score": 78, "verdict": "优秀|良好|待提升|需加强", '
     '"strengths": ["优势1", "优势2"], "weaknesses": ["短板1", "短板2"], '
-    '"suggestions": ["可执行建议1", "建议2", "建议3"], '
+    '"suggestions": ["可执行建议1", "建议2"], '
     '"next_steps": ["下一步练习动作1", "动作2"], "comment": "150 字以内总评"}\n'
+    "verdict 必须与系统给出的参考评级一致，不要使用「待定」这类模糊词。\n"
     "要求：优势与短板必须能在问答记录里找到依据；建议要具体到可执行动作，不要写「多加练习」。"
 )
 
@@ -381,7 +382,7 @@ def summarize_session(client, session, tracer=None) -> dict:
                 f"<候选人画像>\n{session.profile.brief()}\n</候选人画像>\n\n"
                 f"{session.coverage.snapshot()}\n\n"
                 f"<问答记录>\n{transcript}\n</问答记录>\n\n"
-                f"平均分：{session.average()}\n请输出复盘 JSON。"
+                f"平均分：{session.average()}（参考评级：{grade_for(session.average())}）\n请输出复盘 JSON。"
             ),
         },
     ]
