@@ -1,0 +1,27 @@
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ping Streamlit app
+        run: |
+          URL="https://mocklens-du5pfx2tdkcc6mnahfzbmp.streamlit.app/"
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$URL" || echo "000")
+            echo "attempt $i -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              curl -s --max-time 30 "${URL}_stcore/health" || true
+              echo "app is awake"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "ping finished without 200 (app may be cold-starting)"
+          exit 0
