@@ -29,7 +29,13 @@ st.markdown(
   --line: #E5E7EB; --divider: #F0F1F3; --fill: #F3F4F6;
   --brand: #111827;
 }
-#MainMenu, footer, header {visibility: hidden;}
+#MainMenu, footer {visibility: hidden;}
+header[data-testid="stHeader"] {background: transparent;}
+[data-testid="stToolbar"] {background: transparent;}
+[data-testid="stAppDeployButton"], [data-testid="stMainMenuButton"],
+[data-testid="stToolbarActions"], [data-testid="stStatusWidget"],
+[data-testid="stDecoration"] {display: none !important;}
+[data-testid="stExpandSidebarButton"] {margin: .3rem 0 0 .35rem; color: #6B7280;}
 .stApp {background: var(--bg);}
 
 /* 主容器：一屏内看完，轻边 + 1px 阴影 */
@@ -136,9 +142,15 @@ button:disabled, button[disabled] {
 button:disabled p, button[disabled] p {color: #C7CBD1 !important;}
 
 /* 侧栏：状态面板 */
+/* 侧栏：只在自己展开时锁宽度，避免和 Streamlit 的折叠状态打架 */
 section[data-testid="stSidebar"] {
-  width: 264px !important; min-width: 264px !important;
   background: #FFFFFF; border-right: 1px solid var(--line);
+}
+section[data-testid="stSidebar"][data-collapsed="false"] {
+  width: 264px !important; min-width: 264px !important;
+}
+section[data-testid="stSidebar"][data-collapsed="true"] {
+  width: 0 !important; min-width: 0 !important; border-right: none !important;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding: 1.5rem 1.5rem 1.2rem;}
 section[data-testid="stSidebar"] hr {margin: .9rem 0; border-top: 1px solid var(--divider);}
@@ -241,12 +253,6 @@ div[data-testid="stAlert"] {border-radius: 8px; font-size: 13px;}
   .stButton > button, .stDownloadButton > button {width: 100%;}
   .st-key-btn_fill, .st-key-btn_clear {display: none !important;}
   .st-key-btn_expand_sidebar {display: none !important;}
-  /* 窄屏保留 Streamlit 自带的侧栏开合按钮 */
-  header[data-testid="stHeader"] {visibility: visible; background: transparent;}
-  [data-testid="stToolbar"] {background: transparent;}
-  [data-testid="stAppDeployButton"], [data-testid="stMainMenuButton"],
-  [data-testid="stToolbarActions"], [data-testid="stStatusWidget"],
-  [data-testid="stDecoration"] {display: none !important;}
 }
 
 /* 收起后主区左上角的展开按钮 */
