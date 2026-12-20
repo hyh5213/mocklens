@@ -23,75 +23,161 @@ st.set_page_config(page_title="模拟面试", layout="wide")
 st.markdown(
     """
 <style>
+:root {
+  --bg: #FAFAF9; --card: #FFFFFF; --line: #E7E5E4; --line-soft: #F1EFEC;
+  --ink: #1A1A18; --muted: #57534E; --faint: #A8A29E; --brand: #1A1A18;
+}
 #MainMenu, footer, header {visibility: hidden;}
-.block-container {max-width: 1060px; padding-top: 4.2rem; padding-bottom: 4rem;}
+.stApp {background: var(--bg);}
+
+/* 主内容区：一张居中的纸面，只留一条细边，不用阴影 */
+[data-testid="stAppViewBlockContainer"], .block-container {
+  max-width: 860px; margin: 2.4rem auto 3.2rem;
+  padding: 2.8rem 2.6rem 3.2rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+/* 字体与层级 */
 html, body, [class*="css"] {
   font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 {font-weight: 620; letter-spacing: -0.015em; color: #0B1220;}
-p, li, .stMarkdown {color: #475569;}
-hr {border-color: #EDF0F3;}
+h1, h2, h3, h4 {font-weight: 600; letter-spacing: -0.02em; color: var(--ink);}
+h2 {font-size: 25px; margin-bottom: .4rem;}
+p, li, [data-testid="stMarkdownContainer"] {color: var(--muted); font-size: 14px; line-height: 1.75;}
+hr {border: none; border-top: 1px solid var(--line-soft); margin: 1.5rem 0;}
 
+/* 输入框 */
 textarea {
-  border-radius: 10px !important;
-  border: 1px solid #E4E9EF !important;
-  background: #FBFCFD !important;
-  font-size: 14px !important;
-  line-height: 1.75 !important;
-  padding: 14px !important;
+  border-radius: 6px !important;
+  border: 1px solid #DDD8D2 !important;
+  background: #FFFFFF !important;
+  font-size: 13.5px !important;
+  line-height: 1.85 !important;
+  padding: 14px 15px !important;
+  transition: border-color .18s ease, box-shadow .18s ease;
 }
+textarea::placeholder {color: var(--faint) !important;}
 textarea:focus {
-  border-color: #B6C2CF !important;
-  box-shadow: 0 0 0 3px rgba(148, 163, 184, .12) !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 3px rgba(26, 26, 24, .06) !important;
 }
 
-.stButton > button, .stFormSubmitButton > button,
-button[data-testid^="stBaseButton"], button[kind="primary"], button[kind="secondary"] {
-  border-radius: 8px;
-  border: 1px solid #14181F !important;
-  background: #14181F !important;
-  color: #FFFFFF !important;
-  font-weight: 500;
-  letter-spacing: .02em;
-  padding: .5rem 1.5rem;
-  transition: background .15s ease, border-color .15s ease;
+/* 按钮：主操作墨黑实心，次操作描边 */
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+  border-radius: 6px; font-weight: 500; letter-spacing: 0;
+  padding: .5rem 1.1rem; min-height: 2.5rem;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
 }
-.stButton > button p, .stFormSubmitButton > button p,
-button[data-testid^="stBaseButton"] p, button[kind="primary"] p, button[kind="secondary"] p {
-  color: #FFFFFF !important;
+button[kind="primary"], button[data-testid="stBaseButton-primary"], button[data-testid="stBaseButton-primaryFormSubmit"] {
+  background: var(--ink) !important; border: 1px solid var(--ink) !important;
+  color: #FFFFFF !important; box-shadow: none;
 }
-.stButton > button:hover, .stFormSubmitButton > button:hover,
-button[data-testid^="stBaseButton"]:hover {
-  background: #232B36 !important; border-color: #232B36 !important; color: #FFFFFF !important;
+button[kind="primary"] p, button[data-testid="stBaseButton-primary"] p,
+button[data-testid="stBaseButton-primaryFormSubmit"] p {color: #FFFFFF !important;}
+button[kind="primary"]:hover, button[data-testid="stBaseButton-primary"]:hover {
+  background: #000000 !important; border-color: #000000 !important;
 }
-.stButton > button:focus:not(:active), .stFormSubmitButton > button:focus:not(:active) {
-  border-color: #14181F !important; color: #FFFFFF !important;
+button[kind="secondary"], button[data-testid="stBaseButton-secondary"] {
+  background: #FFFFFF !important; border: 1px solid #D9D4CE !important;
+  color: var(--ink) !important;
 }
+button[kind="secondary"] p, button[data-testid="stBaseButton-secondary"] p {color: var(--ink) !important;}
+button[kind="secondary"]:hover, button[data-testid="stBaseButton-secondary"]:hover {
+  background: #FAFAF9 !important; border-color: #B8B2AA !important;
+}
+button:disabled, button[disabled] {
+  background: #FCFBFA !important; border-color: var(--line-soft) !important;
+  color: #C4BEB7 !important; box-shadow: none !important; cursor: not-allowed;
+}
+button:disabled p, button[disabled] p {color: #C4BEB7 !important;}
 
-section[data-testid="stSidebar"] {background: #FAFBFC; border-right: 1px solid #EDF0F3;}
-section[data-testid="stSidebar"] h3 {
-  font-size: 11px; letter-spacing: .14em; color: #8A97A6; font-weight: 600;
+/* 侧栏 */
+section[data-testid="stSidebar"] {
+  width: 264px !important; min-width: 264px !important;
+  background: #FFFFFF; border-right: 1px solid var(--line);
 }
-section[data-testid="stSidebar"] .stButton > button,
-section[data-testid="stSidebar"] button[data-testid^="stBaseButton"] {
-  background: #FFFFFF !important; border: 1px solid #D7DEE7 !important;
-  color: #0F172A !important; font-size: 13px; font-weight: 500;
-  padding: .45rem .9rem;
-}
-section[data-testid="stSidebar"] .stButton > button p,
-section[data-testid="stSidebar"] button[data-testid^="stBaseButton"] p {
-  color: #0F172A !important;
-}
-section[data-testid="stSidebar"] .stButton > button:hover,
-section[data-testid="stSidebar"] button[data-testid^="stBaseButton"]:hover {
-  background: #F4F6F8 !important; border-color: #B9C4D0 !important;
-}
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding: 2rem 1.25rem 1.2rem;}
+section[data-testid="stSidebar"] hr {margin: .9rem 0; border-top: 1px solid var(--line-soft);}
+section[data-testid="stSidebar"] .stButton > button {width: 100%; font-size: 12.5px; min-height: 2.25rem;}
 
-div[data-testid="stProgress"] div[role="progressbar"] div {background-color: #2F6FEB !important;}
-div[data-testid="stProgress"] > div > div > div {background-color: #2F6FEB !important;}
+.side-label {
+  font-size: 10.5px; letter-spacing: .16em; color: var(--faint);
+  font-weight: 500; margin: .1rem 0 .55rem;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: .45rem;
+  background: transparent; border: 1px solid var(--line); border-radius: 4px;
+  padding: .2rem .5rem; font-size: 11.5px; color: var(--muted); letter-spacing: .01em;
+}
+.badge .dot {width: 5px; height: 5px; border-radius: 50%; background: #7E9B82;}
+.tag-muted {
+  display: inline-block; background: transparent; color: #B8B2AA;
+  border: 1px solid var(--line-soft); border-radius: 4px;
+  padding: .1rem .5rem; font-size: 11.5px;
+}
+.hr-line {height: 1px; background: var(--line-soft); margin: 1.3rem 0;}
+.info-block {
+  background: transparent; border: 1px solid var(--line-soft); border-radius: 6px;
+  padding: .6rem .7rem; font-size: 11px; color: var(--faint); line-height: 1.7;
+}
+.debug-note {font-size: 11px; color: #B8B2AA; line-height: 1.7;}
 
-div[data-testid="stExpander"] details {border: 1px solid #EDF0F3; border-radius: 10px;}
-div[data-testid="stAlert"] {border-radius: 10px;}
+/* 三步引导：靠一条细线和一个字色区分，不用色块 */
+.step {border-top: 1px solid var(--line); padding-top: .8rem;}
+.step.on {border-top-color: var(--ink);}
+.step-no {display: block; font-size: 10.5px; letter-spacing: .16em; color: #C4BEB7;}
+.step.on .step-no {color: var(--ink); font-weight: 600;}
+.step-t {font-size: 13px; font-weight: 600; color: #B8B2AA; margin: .35rem 0 .2rem; letter-spacing: -.01em;}
+.step.on .step-t {color: var(--ink);}
+.step-d {font-size: 12px; color: #B8B2AA; line-height: 1.7;}
+.step.on .step-d {color: var(--muted);}
+.count {text-align: right; font-size: 11px; color: #C4BEB7; margin: -.3rem 0 .7rem;}
+
+/* 隐私提示：中性浅底，不用黄色告警条 */
+.privacy {
+  display: flex; gap: .55rem; align-items: flex-start;
+  background: #FAFAF9; border: 1px solid var(--line-soft); border-radius: 6px;
+  padding: .65rem .8rem; font-size: 12px; color: #78716C; line-height: 1.7;
+}
+.privacy svg {flex: none; margin-top: 2px; opacity: .8;}
+
+/* 折叠面板：纯文本行 */
+div[data-testid="stExpander"] details {
+  border: none !important; background: transparent;
+}
+div[data-testid="stExpander"] details summary {
+  font-size: 12.5px; color: var(--muted); font-weight: 500; padding: .45rem .05rem;
+}
+div[data-testid="stExpander"] details summary:hover {color: var(--ink);}
+div[data-testid="stExpander"] details[open] summary {color: var(--ink);}
+div[data-testid="stExpander"] svg {transition: transform .18s ease;}
+
+div[data-testid="stProgress"] [data-testid="stProgressBarTrack"] {
+  background-color: var(--line-soft) !important; border-radius: 999px;
+}
+div[data-testid="stProgress"] [data-testid="stProgressBarTrack"] > div {
+  background-color: var(--ink) !important; border-radius: 999px;
+}
+div[data-testid="stProgress"] [data-testid="stMarkdownContainer"] p {
+  font-size: 11.5px; color: var(--faint); margin-bottom: .3rem;
+}
+div[data-testid="stAlert"] {border-radius: 6px; font-size: 13px;}
+[data-testid="stMetricValue"] {font-size: 22px; font-weight: 600; color: var(--ink); letter-spacing: -.02em;}
+[data-testid="stMetricLabel"] p {font-size: 11.5px; color: var(--faint);}
+[data-testid^="stChatMessageAvatar"] {background: var(--line-soft) !important; color: var(--ink) !important;}
+
+/* 窄屏：侧栏收起，主区通栏 */
+@media (max-width: 900px) {
+  [data-testid="stAppViewBlockContainer"], .block-container {
+    margin: 0; border: none; border-radius: 0;
+    padding: 1.4rem 1.1rem 2.2rem; max-width: 100%;
+  }
+  h2 {font-size: 21px;}
+  .stButton > button, .stDownloadButton > button {width: 100%;}
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -133,42 +219,57 @@ def reset_all():
 def render_sidebar():
     session = _session()
     with st.sidebar:
-        st.subheader("运行状态")
+        st.markdown('<div class="side-label">运行状态</div>', unsafe_allow_html=True)
         client = _client()
         if client is None:
             st.error("模型未就绪：未检测到有效 API Key")
             st.caption("在服务端配置 OPENAI_API_KEY 后点击下方「重新检测」。")
             st.session_state.no_key = True
             return
-        st.caption(f"当前模型 {get_model()}")
+        st.markdown(
+            f'<div><span class="badge"><span class="dot"></span>{get_model()}</span></div>',
+            unsafe_allow_html=True,
+        )
 
-        st.divider()
-        st.subheader("考察点覆盖")
+        st.markdown('<div class="hr-line"></div>', unsafe_allow_html=True)
+        st.markdown('<div class="side-label">考察点覆盖</div>', unsafe_allow_html=True)
         if session.coverage.topics:
-            rate = session.coverage.coverage_rate()
-            st.progress(rate, text=f"已覆盖 {len(session.coverage.covered())}/{len(session.coverage.topics)} 个考点")
+            total = len(session.coverage.topics)
+            covered = len(session.coverage.covered())
+            st.progress(covered / total, text=f"{covered} / {total} 个考点")
             for topic in session.coverage.topics:
                 icon = "○" if topic.asked_count == 0 else ("!" if topic.weak else "✓")
                 st.caption(f"{icon} {topic.name} · {TOPIC_CATEGORIES.get(topic.category, topic.category)}")
         else:
-            st.caption("尚未开始")
+            st.markdown('<span class="tag-muted">尚未开始</span>', unsafe_allow_html=True)
+            st.progress(0.0, text="0 个考点")
+            st.caption("开始后按简历生成 5–6 个考察点")
 
-        st.divider()
+        st.markdown('<div class="hr-line"></div>', unsafe_allow_html=True)
+        st.button(
+            "重新开始",
+            use_container_width=True,
+            disabled=session.stage == "setup",
+            on_click=reset_all,
+        )
+        st.markdown(
+            f'<div class="info-block">流程上限：{config.MAX_ROUNDS} 轮主问题，'
+            f"每考点最多 {config.MAX_FOLLOWUPS_PER_TOPIC} 次追问</div>",
+            unsafe_allow_html=True,
+        )
+
+        st.markdown('<div style="height:.9rem"></div>', unsafe_allow_html=True)
         with st.expander("调用统计（调试）"):
             stats = st.session_state.get("tracer").stats() if st.session_state.get("tracer") else {}
             if stats.get("calls"):
-                st.caption(
-                    f"调用 {stats['calls']} 次 · 平均 {stats['avg_latency_ms']} ms · "
-                    f"tokens {stats['tokens']} · 失败率 {stats['fail_rate']}"
+                st.markdown(
+                    f'<div class="debug-note">调用 {stats["calls"]} 次 · 平均 '
+                    f'{stats["avg_latency_ms"]} ms · tokens {stats["tokens"]} · '
+                    f'失败率 {stats["fail_rate"]}</div>',
+                    unsafe_allow_html=True,
                 )
             else:
-                st.caption("暂无调用")
-
-        st.divider()
-        if st.button("重新开始", use_container_width=True):
-            reset_all()
-            st.rerun()
-        st.caption(f"流程上限：{config.MAX_ROUNDS} 轮主问题 + 每考点最多 {config.MAX_FOLLOWUPS_PER_TOPIC} 次追问")
+                st.markdown('<div class="debug-note">暂无调用</div>', unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------ 首页
@@ -225,54 +326,67 @@ def _start_interview(resume_text: str) -> None:
 
 
 def render_setup():
-    _, mid, _ = st.columns([1, 6, 1])
-    with mid:
-        st.markdown("## 模拟面试")
-        st.markdown(
-            '<p style="color:#6B7A8D;font-size:14.5px;line-height:1.9;margin:-0.6rem 0 1.4rem;">'
-            "把简历拆成考察点，逐轮提问；回答含糊时自动追问，四轮后给出复盘。</p>",
+    st.markdown("## 模拟面试")
+    st.markdown(
+        '<p style="color:#78716C;font-size:13.5px;line-height:1.85;margin:0 0 1.8rem;">'
+        "把简历拆成考察点，逐轮提问；回答含糊时自动追问，四轮后给出复盘。</p>",
+        unsafe_allow_html=True,
+    )
+
+    step_cols = st.columns(3, gap="large")
+    for idx, (col, (no, title, desc)) in enumerate(zip(step_cols, STEPS)):
+        active = " on" if idx == 0 else ""
+        col.markdown(
+            f'<div class="step{active}">'
+            f'<span class="step-no">{no}</span>'
+            f'<div class="step-t">{title}</div>'
+            f'<div class="step-d">{desc}</div>'
+            "</div>",
             unsafe_allow_html=True,
         )
 
-        step_cols = st.columns(3)
-        for col, (no, title, desc) in zip(step_cols, STEPS):
-            col.markdown(
-                '<div style="border-top:2px solid #14181F;padding-top:.6rem;">'
-                f'<div style="font-size:11px;letter-spacing:.12em;color:#9AA7B6;">{no}</div>'
-                f'<div style="font-size:13.5px;font-weight:600;color:#111827;margin:.2rem 0 .2rem;">{title}</div>'
-                f'<div style="font-size:12.5px;color:#7B8794;line-height:1.7;">{desc}</div>'
-                "</div>",
-                unsafe_allow_html=True,
-            )
+    st.markdown('<div style="height:1.5rem"></div>', unsafe_allow_html=True)
+    resume = st.text_area(
+        "简历内容",
+        key="resume_input",
+        height=240,
+        placeholder=(
+            "粘贴简历，建议包含：\n"
+            "1. 教育背景（学校、专业、时间）\n"
+            "2. 项目经历（做了什么、用了什么、结果如何）\n"
+            "3. 技能栈（语言、框架、工具）"
+        ),
+    )
+    st.markdown(f'<div class="count">{len(resume)} 字</div>', unsafe_allow_html=True)
 
-        st.markdown('<div style="height:1.2rem"></div>', unsafe_allow_html=True)
-        resume = st.text_area(
-            "简历内容",
-            key="resume_input",
-            height=240,
-            placeholder="粘贴简历：教育背景、项目经历（做了什么、用了什么、结果如何）、技能栈……",
+    c1, c2 = st.columns([1, 1])
+    with c1:
+        st.button("使用示例简历一键开始", on_click=_fill_sample, use_container_width=True)
+    with c2:
+        started = st.button("开始面试", type="primary", use_container_width=True)
+
+    autostart = st.session_state.pop("autostart", False)
+    if started or autostart:
+        _start_interview(resume)
+
+    st.markdown('<div style="height:.6rem"></div>', unsafe_allow_html=True)
+    with st.expander("系统如何决定下一个问题"):
+        st.markdown(
+            "1. 简历先被解析成结构化画像与考察点清单，状态由代码维护；\n"
+            "2. 出题受覆盖表约束，避免重复与偏题，覆盖率可量化；\n"
+            "3. 追问由分数策略触发，不靠模型自觉；\n"
+            "4. 评审官独立打分，总分与维度分不自洽会被强制复核；\n"
+            "5. 每轮问答压缩成一句记忆，控制上下文成本。"
         )
-
-        c1, c2 = st.columns([1, 1])
-        with c1:
-            st.button("使用示例简历一键开始", on_click=_fill_sample, use_container_width=True)
-        with c2:
-            started = st.button("开始面试", type="primary", use_container_width=True)
-
-        autostart = st.session_state.pop("autostart", False)
-        if started or autostart:
-            _start_interview(resume)
-
-        st.markdown('<div style="height:0.4rem"></div>', unsafe_allow_html=True)
-        with st.expander("系统如何决定下一个问题"):
-            st.markdown(
-                "1. 简历先被解析成结构化画像与考察点清单，状态由代码维护；\n"
-                "2. 出题受覆盖表约束，避免重复与偏题，覆盖率可量化；\n"
-                "3. 追问由分数策略触发，不靠模型自觉；\n"
-                "4. 评审官独立打分，总分与维度分不自洽会被强制复核；\n"
-                "5. 每轮问答压缩成一句记忆，控制上下文成本。"
-            )
-        st.caption("演示提示：请勿粘贴真实姓名、手机号、身份证号等敏感信息。")
+    st.markdown(
+        '<div class="privacy">'
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" '
+        'stroke="#8A847E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+        "<div>演示提示：请勿粘贴真实姓名、手机号、身份证号等敏感信息。</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
 
 # ------------------------------------------------------------------ 面试中
@@ -598,15 +712,13 @@ def render_review_page():
 def main():
     render_sidebar()
     if st.session_state.get("no_key"):
-        _, mid, _ = st.columns([1, 6, 1])
-        with mid:
-            st.markdown("## 模拟面试")
-            st.error("应用暂不可用：服务端未配置模型密钥。")
-            st.markdown("配置完成后点击下方按钮重新检测，已填写的简历不会丢失。")
-            if st.button("重新检测", type="primary"):
-                st.session_state.pop("client", None)
-                st.session_state.pop("no_key", None)
-                st.rerun()
+        st.markdown("## 模拟面试")
+        st.error("应用暂不可用：服务端未配置模型密钥。")
+        st.markdown("配置完成后点击下方按钮重新检测，已填写的简历不会丢失。")
+        if st.button("重新检测", type="primary"):
+            st.session_state.pop("client", None)
+            st.session_state.pop("no_key", None)
+            st.rerun()
         return
 
     session = _session()
