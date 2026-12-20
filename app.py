@@ -219,15 +219,50 @@ div[data-testid="stAlert"] {border-radius: 8px; font-size: 13px;}
 [data-testid="stMetricLabel"] p {font-size: 11.5px; color: var(--faint);}
 [data-testid^="stChatMessageAvatar"] {display: none !important;}
 
+/* 侧栏收起 / 展开 */
+.brand-row {display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem;}
+.st-key-btn_collapse_sidebar button {
+  min-height: 1.65rem !important; padding: 0 .32rem !important;
+  font-size: 12px !important; line-height: 1 !important;
+  border: 1px solid var(--line) !important; border-radius: 6px !important;
+  background: #FFFFFF !important; color: var(--faint) !important; box-shadow: none !important;
+}
+.st-key-btn_collapse_sidebar button:hover {
+  color: var(--ink) !important; border-color: #D1D5DB !important;
+}
+
 /* 窄屏：侧栏收起，主区通栏 */
 @media (max-width: 900px) {
   [data-testid="stAppViewBlockContainer"], .block-container {
     margin: 0; border: none; border-radius: 0; box-shadow: none;
-    padding: 1.25rem 1.1rem 2rem; max-width: 100%;
+    padding: 2rem 1.1rem 2rem; max-width: 100%;
   }
   h2 {font-size: 24px;}
   .stButton > button, .stDownloadButton > button {width: 100%;}
   .st-key-btn_fill, .st-key-btn_clear {display: none !important;}
+  .st-key-btn_expand_sidebar {display: none !important;}
+  /* 窄屏保留 Streamlit 自带的侧栏开合按钮 */
+  header[data-testid="stHeader"] {visibility: visible; background: transparent;}
+  [data-testid="stToolbar"] {background: transparent;}
+  [data-testid="stAppDeployButton"], [data-testid="stMainMenuButton"],
+  [data-testid="stToolbarActions"], [data-testid="stStatusWidget"],
+  [data-testid="stDecoration"] {display: none !important;}
+}
+
+/* 收起后主区左上角的展开按钮 */
+@media (min-width: 901px) {
+  .st-key-btn_expand_sidebar {
+    position: fixed; top: 1.15rem; left: 1.15rem; z-index: 1000; width: auto;
+  }
+  .st-key-btn_expand_sidebar button {
+    min-height: 2rem !important; padding: .25rem .6rem !important;
+    font-size: 12px !important; border: 1px solid var(--line) !important;
+    border-radius: 6px !important; background: #FFFFFF !important;
+    color: var(--muted) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .04) !important;
+  }
+  .st-key-btn_expand_sidebar button:hover {
+    color: var(--ink) !important; border-color: #D1D5DB !important;
+  }
 }
 </style>
 """,
@@ -266,14 +301,27 @@ def reset_all():
         st.session_state.pop(key, None)
 
 
+def toggle_sidebar():
+    st.session_state.sidebar_collapsed = not st.session_state.get("sidebar_collapsed", False)
+
+
 # ------------------------------------------------------------------ 侧栏
 def render_sidebar():
     session = _session()
     with st.sidebar:
-        st.markdown(
-            '<div class="side-brand">模拟面试</div><div class="side-sub">工作台</div>',
-            unsafe_allow_html=True,
-        )
+        brand_l, brand_r = st.columns([3, 1], vertical_alignment="center")
+        with brand_l:
+            st.markdown(
+                '<div class="side-brand">模拟面试</div><div class="side-sub">工作台</div>',
+                unsafe_allow_html=True,
+            )
+        with brand_r:
+            st.button(
+                "«",
+                key="btn_collapse_sidebar",
+                help="收起侧栏",
+                on_click=toggle_sidebar,
+            )
         st.markdown('<div class="side-label">运行状态</div>', unsafe_allow_html=True)
         client = _client()
         if client is None:
@@ -833,7 +881,15 @@ def render_review_page():
 
 
 def main():
+    if st.session_state.get("sidebar_collapsed"):
+        st.markdown(
+            "<style>@media (min-width: 901px) {"
+            "section[data-testid='stSidebar'] {display: none !important;}}</style>",
+            unsafe_allow_html=True,
+        )
     render_sidebar()
+    if st.session_state.get("sidebar_collapsed"):
+        st.button("» 展开侧栏", key="btn_expand_sidebar", on_click=toggle_sidebar)
     if st.session_state.get("no_key"):
         st.markdown("## 模拟面试")
         st.error("应用暂不可用：服务端未配置模型密钥。")
